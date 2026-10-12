@@ -8453,6 +8453,22 @@ library(gt2_6t_w31_ulvt_tt_0p7v25c) {
 
   }
 
+  cell(gt2_6t_decapcc_sg_w31_ulvt) { 
+    area : 0.018144 ; 
+    cell_leakage_power : 0 ; 
+
+    pg_pin(vdd) {
+      pg_type : primary_power ;
+      voltage_name : vdd ;
+    }
+
+    pg_pin(vss) {
+      pg_type : primary_ground ;
+      voltage_name : vss ;
+    }
+
+  }
+
   cell(gt2_6t_inv_x1_w31_ulvt) { 
     area : 0.012096 ; 
     cell_leakage_power : 0.01294 ; 

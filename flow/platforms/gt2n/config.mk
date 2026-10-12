@@ -62,7 +62,9 @@ export DONT_USE_CELLS = $(foreach wvt,$(ALL_WVT), \
                           gt2_6t_tapbspdn_$(wvt) \
                           gt2_6t_decapcc_$(wvt) \
                           gt2_6t_tiehigh_$(wvt) \
-                          gt2_6t_tielow_$(wvt))
+                          gt2_6t_tielow_$(wvt)) \
+                        $(if $(filter w31,$(GT2N_USE_W)), \
+                          $(foreach vt,$(GT2N_USE_VT),gt2_6t_decapcc_sg_w31_$(vt)))
 
 # The one-pitch cells (filler, backside tap) draw their ACT across the whole
 # 42 nm cell. The 13 nm and 31 nm sheets draw ACT at different heights
@@ -73,11 +75,20 @@ export DONT_USE_CELLS = $(foreach wvt,$(ALL_WVT), \
 # pitches wide, 84 nm at the limit, and clean from either sheet.
 ONE_PITCH_W = $(if $(filter w13,$(GT2N_USE_W)),w13,$(PRIMARY_W))
 
+# The released 31 nm-sheet decap cannot be made VG.ACT.1-clean at 84 nm (GT2N
+# issue #22): its gate contacts overlap ACT. The w31 decap used for fill is
+# therefore the 126 nm (three-site) staggered split-gate cell added by
+# add_decapcc_sg.py; the 13 nm-sheet decap is clean at 84 nm (GT2N PR #23) and
+# stays, filling the two-site gaps the wider cell cannot. filler_placement
+# tries the widest cell first.
+DECAP_CELL = $(if $(filter w31,$(1)),gt2_6t_decapcc_sg_$(1)_$(2),gt2_6t_decapcc_$(1)_$(2))
+
 # Fill cells used in fill cell insertion.
 export FILL_CELLS ?= $(foreach vt,$(GT2N_USE_VT), \
                        gt2_6t_filler_$(ONE_PITCH_W)_$(vt)) \
-                     $(foreach wvt,$(ALL_WVT), \
-                       gt2_6t_decapcc_$(wvt))
+                     $(foreach w,$(GT2N_USE_W), \
+                       $(foreach vt,$(GT2N_USE_VT), \
+                         $(call DECAP_CELL,$(w),$(vt))))
 
 #-----------------------------------------------------
 # Yosys / synthesis
