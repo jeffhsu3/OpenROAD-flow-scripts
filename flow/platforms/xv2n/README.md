@@ -29,7 +29,12 @@ FPA-6400ES6a KrF scanner alongside ASML EUV, ArFi, and KrF tools.
   - `XV2N_CORNER=opt|nom|pes` (default `nom`).
   - `XV2N_DRC_LEVEL=cell|block|chip` (default `block`).
 
-## Running designs & DRC
+## Running designs & signoff DRC
+
+Full signoff DRC uses [`gdscheck`](https://github.com/jeffhsu3/gdscheck) (`xv2n` branch)
+directly via `make drc` (20–50× faster than KLayout while writing KLayout-compatible
+`.lyrdb` reports). `XV2N_PROFILE`, `XV2N_CORNER`, and `XV2N_DRC_LEVEL` map automatically
+to `GDSCHECK_SUITE` (overridable via `GDSCHECK_SUITE=...`):
 
 ```bash
 cd flow
@@ -42,12 +47,13 @@ make DESIGN_CONFIG=./designs/xv2n/aes/config.mk
 # Build Profile P2 nominal (w13-only for Canon KrF implant overlay):
 make DESIGN_CONFIG=./designs/xv2n/gcd/config.mk XV2N_PROFILE=P2 FLOW_VARIANT=p2_nom
 
-# KLayout DRC (uses platforms/xv2n/drc/xv2n_$(XV2N_PROFILE).lydrc):
+# Full signoff DRC via gdscheck (automatically selects p1_nom / p2_nom / chip / etc.):
 make DESIGN_CONFIG=./designs/xv2n/gcd/config.mk drc
+make DESIGN_CONFIG=./designs/xv2n/gcd/config.mk XV2N_PROFILE=P2 FLOW_VARIANT=p2_nom drc
+make DESIGN_CONFIG=./designs/xv2n/aes/config.mk drc
 
-# Or standalone gdscheck DRC (xv2n branch of gdscheck):
-gdscheck run --process xv2n --suite p1_nom --topcell gcd \
-  --input results/xv2n/gcd/base/6_final.gds --report reports/xv2n/gcd/base/6_drc_gdscheck.lyrdb
+# Override suite directly (e.g. strict pre-colouring MPT or pessimistic corner check):
+make DESIGN_CONFIG=./designs/xv2n/gcd/config.mk GDSCHECK_SUITE=p2_nom drc
 ```
 
 ## Verified designs
@@ -56,12 +62,12 @@ All runs include Canon KrF backside `BM3` stripes connected through cross-vendor
 vias (`BPR -> BM1 -> BM2 -> BM3`) and full Section E `*.MP.ODD.1` 2-colourability checks
 across `M0`, `V0`, `V1`, `M2`, `V2`, and `BV0`:
 
-| Design | Profile / corner | Stdcells | Core area | `BM3` / `BV2` shapes | OpenROAD DRT | KLayout DRC | `gdscheck` DRC |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `spi` | P1 `nom` (`w31+w13`) | 1,267 | 24.9 µm² | 14 / 40 | 0 | 0 (1m11s) | 0 (3.8s) |
-| `gcd` | P1 `nom` (`w31+w13`) | 3,233 | 61.1 µm² | 30 / 96 | 0 | 0 (3m14s) | 0 (5.2s) |
-| `gcd` | P2 `nom` (`w13`-only) | 4,184 | 61.4 µm² | 30 / 96 | 0 | 0 (6m33s) | 0 (8.1s) |
-| `aes` | P1 `nom` (`w31+w13`) | 74,267 | 1,423.0 µm² | 572 / 2,184 | 0 | — | 0 (230s) |
+| Design | Profile / corner | Stdcells | Core area | `BM3` / `BV2` shapes | OpenROAD DRT | `gdscheck` signoff DRC |
+|---|---|---:|---:|---:|---:|---:|
+| `spi` | P1 `nom` (`w31+w13`) | 1,267 | 24.9 µm² | 14 / 40 | 0 | 0 (3.8s) |
+| `gcd` | P1 `nom` (`w31+w13`) | 3,233 | 61.1 µm² | 30 / 96 | 0 | 0 (5.2s) |
+| `gcd` | P2 `nom` (`w13`-only) | 4,184 | 61.4 µm² | 30 / 96 | 0 | 0 (8.1s) |
+| `aes` | P1 `nom` (`w31+w13`) | 74,267 | 1,423.0 µm² | 572 / 2,184 | 0 | 0 (230s) |
 
 Cross-corner sanity checks on `gcd`:
 - Checking the `P1` (`w31+w13`) layout under `--suite p2_nom` flags 908 violations

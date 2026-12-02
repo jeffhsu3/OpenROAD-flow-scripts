@@ -767,11 +767,27 @@ do-gds:
 $(GDS_FINAL_FILE): $(GDS_MERGED_FILE)
 	cp $< $@
 
+GDSCHECK_EXE ?= gdscheck
+
 .PHONY: drc
 drc: $(REPORTS_DIR)/6_drc.lyrdb
 
-$(REPORTS_DIR)/6_drc.lyrdb: $(GDS_FINAL_FILE) $(KLAYOUT_DRC_FILE)
-ifneq ($(KLAYOUT_DRC_FILE),)
+$(REPORTS_DIR)/6_drc.lyrdb: $(GDS_FINAL_FILE) $(if $(GDSCHECK_PROCESS),,$(KLAYOUT_DRC_FILE))
+ifneq ($(GDSCHECK_PROCESS),)
+	@mkdir -p $(REPORTS_DIR) $(LOG_DIR)
+	@rc=0; \
+	$(RUN_CMD) --log $(abspath $(LOG_DIR)/6_drc.log) --tee -- \
+	        $(GDSCHECK_EXE) run \
+	        --process $(GDSCHECK_PROCESS) \
+	        --suite $(GDSCHECK_SUITE) \
+	        --topcell $(DESIGN_NAME) \
+	        --input "$<" \
+	        --report $(abspath $@) \
+	        $(GDSCHECK_OPTIONS) || rc=$$?; \
+	if [[ $$rc != 0 && $$rc != 2 ]]; then exit $$rc; fi; \
+	grep -c "<item>" $@ > $(REPORTS_DIR)/6_drc_count.rpt || [[ $$? == 1 ]]; \
+	exit $$rc
+else ifneq ($(KLAYOUT_DRC_FILE),)
 	$(RUN_CMD) --log $(abspath $(LOG_DIR)/6_drc.log) --tee -- \
 	        $(SCRIPTS_DIR)/klayout.sh -zz -rd in_gds="$<" \
 	        -rd report_file=$(abspath $@) \

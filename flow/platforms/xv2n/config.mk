@@ -126,10 +126,35 @@ export MIN_CLK_ROUTING_LAYER = M3
 
 export FASTROUTE_TCL ?= $(PLATFORM_DIR)/fastroute.tcl
 
-# KLayout technology & DRC files
-export KLAYOUT_TECH_FILE   = $(PLATFORM_DIR)/xv2n.lyt
-export KLAYOUT_DRC_FILE    = $(PLATFORM_DIR)/drc/xv2n_$(XV2N_PROFILE).lydrc
-export KLAYOUT_DRC_OPTIONS ?= -rd xv_corner=$(XV2N_CORNER) -rd drc_level=$(XV2N_DRC_LEVEL)
+# KLayout technology file (drives GDS export)
+export KLAYOUT_TECH_FILE = $(PLATFORM_DIR)/xv2n.lyt
+
+# Full signoff DRC runs via gdscheck (standalone Rust checker, 20-50x faster than KLayout)
+export GDSCHECK_EXE     ?= gdscheck
+export GDSCHECK_PROCESS  = xv2n
+
+ifeq ($(XV2N_DRC_LEVEL),chip)
+  _XV2N_DEFAULT_SUITE = chip
+else ifeq ($(XV2N_DRC_LEVEL),cell)
+  ifeq ($(XV2N_PROFILE),P0)
+    _XV2N_DEFAULT_SUITE = cell_p0
+  else ifeq ($(XV2N_PROFILE),P2)
+    _XV2N_DEFAULT_SUITE = cell_p2_$(XV2N_CORNER)
+  else
+    _XV2N_DEFAULT_SUITE = cell
+  endif
+else
+  ifeq ($(XV2N_PROFILE),P0)
+    _XV2N_DEFAULT_SUITE = p0
+  else ifeq ($(XV2N_PROFILE),P2)
+    _XV2N_DEFAULT_SUITE = p2_$(XV2N_CORNER)
+  else
+    _XV2N_DEFAULT_SUITE = p1_$(XV2N_CORNER)
+  endif
+endif
+
+export GDSCHECK_SUITE   ?= $(_XV2N_DEFAULT_SUITE)
+export GDSCHECK_OPTIONS ?=
 
 #---------------------------------------------------------
 # IR Drop
