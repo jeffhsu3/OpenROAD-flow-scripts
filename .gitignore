@@ -64,6 +64,7 @@ flow/platforms/*
 !flow/platforms/sky130ram
 !flow/platforms/gf180
 !flow/platforms/gt2n
+!flow/platforms/xv2n
 flow/private
 
 # network
