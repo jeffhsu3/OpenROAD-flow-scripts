@@ -25,6 +25,11 @@
 #   pulling_resistance_unit : 1ohm    -> R values are ohm / um
 #   capacitive_load_unit(1, pf)       -> C values are pf / um
 # Via R is per via.
+#
+# RDL/BRDL deviate from the ITF: GT2.itf gives RPSQ=0.01, which at T=0.5 um
+# implies 0.5 uOhm.cm, below bulk silver (1.59), the least resistive elemental
+# metal. itf_to_rc.py instead uses a Cu-like 2.0 uOhm.cm (~1.2x bulk for the
+# liner), i.e. RPSQ=0.04 and R=0.025 ohm/um. See RPSQ_OVERRIDE there.
 
 # Frontside routing
 set_layer_rc -layer M0 -resistance 621.75 -capacitance 1.200e-04
@@ -41,7 +46,7 @@ set_layer_rc -layer M10 -resistance 7.48 -capacitance 1.091e-04
 set_layer_rc -layer M11 -resistance 7.48 -capacitance 1.051e-04
 set_layer_rc -layer M12 -resistance 0.64 -capacitance 1.205e-04
 set_layer_rc -layer M13 -resistance 0.64 -capacitance 1.205e-04
-set_layer_rc -layer RDL -resistance 0.01 -capacitance 3.572e-04
+set_layer_rc -layer RDL -resistance 0.025 -capacitance 3.572e-04
 
 # Backside routing
 set_layer_rc -layer BPR -resistance 24.31 -capacitance 7.793e-05
@@ -49,7 +54,7 @@ set_layer_rc -layer BM1 -resistance 7.48 -capacitance 1.535e-04
 set_layer_rc -layer BM2 -resistance 7.48 -capacitance 1.051e-04
 set_layer_rc -layer BM3 -resistance 0.64 -capacitance 1.205e-04
 set_layer_rc -layer BM4 -resistance 0.64 -capacitance 8.666e-05
-set_layer_rc -layer BRDL -resistance 0.01 -capacitance 1.006e-04
+set_layer_rc -layer BRDL -resistance 0.025 -capacitance 1.006e-04
 
 # Frontside via R (per via, derived from ITF RPV)
 set_layer_rc -via V0 -resistance 54.99

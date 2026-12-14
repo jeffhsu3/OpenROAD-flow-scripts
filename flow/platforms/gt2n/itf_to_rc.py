@@ -13,6 +13,7 @@ needs; this script is only the analytical approximation behind setRC.tcl.
 
 Model:
   R/um  = RPSQ / WMIN
+  (RDL/BRDL use RPSQ_OVERRIDE below: the ITF value is unphysical.)
   C/um  = (Ca + Cb)*FRINGE_FACTOR + 2*Cc
     Ca = eps0 * eps_above * W / d_above   parallel-plate to layer above
     Cb = eps0 * eps_below * W / d_below   parallel-plate to layer below
@@ -52,6 +53,20 @@ ROUTING = {
 # dielectrics to ignore when looking up neighbors (file-end placeholder)
 IGNORE_DIELS = {"dummy_diel"}
 
+# Sheet-resistance overrides. GT2.itf gives RDL/BRDL RPSQ=0.01, which at
+# T=0.5 um implies rho = 0.5 uOhm.cm -- below bulk silver (1.59), the least
+# resistive elemental metal. Use a Cu-like 2.0 uOhm.cm (~1.2x bulk for the
+# liner) instead: RPSQ = rho / T = 0.04, giving R = 0.025 ohm/um.
+RPSQ_OVERRIDE = {"RDL": 0.04, "BRDL": 0.04}
+
+# M6-M9 are intentionally NOT overridden: they are Cu (CuBKM), not Ru -- Ru
+# only through M3, Cu with 2nm PVD TaN / 2nm CVD Ru from M4 up (Kumar PhD
+# dissertation, Georgia Tech 2024, Ch. 8 Table 8.1 / Fig. 8.1; Shim PhD 2023).
+# The 3/4nm barrier+liner and ~87-degree taper in the authors' SEMulator3D
+# model put 26.55 ohm/um monotonically between M4/M5 and M10/M11; an IRDS-like
+# ~10-15 ohm/um here would break that monotonicity. GT2N commits 6a809b3 /
+# 1dd488d / 291fae73 audited M10+ against the same table and kept M6-M9.
+
 
 def parse_itf(path):
     text = re.sub(r"\$[^\n]*\n", "\n", open(path).read())
@@ -67,6 +82,7 @@ def parse_itf(path):
 
 
 def metal_rc(entries, idx):
+    name = entries[idx][1]
     cond = entries[idx][2]
     # dielectric above (closest, ignoring placeholders)
     above = None
@@ -83,7 +99,7 @@ def metal_rc(entries, idx):
             below = entries[j][2]
             break
     W, S, T = cond["WMIN"], cond["SMIN"], cond["THICKNESS"]
-    R = cond["RPSQ"] / W
+    R = RPSQ_OVERRIDE.get(name, cond["RPSQ"]) / W
 
     def pp(d):
         return EPS0 * d["ER"] * W / d["THICKNESS"] if d else 0.0
@@ -101,6 +117,7 @@ if __name__ == "__main__":
     entries = parse_itf("/home/mrg/orfs/GT2N/nxtgrd/GT2.itf")
     print("# Per-length metal R and C, derived analytically from GT2.itf.")
     print("# R/um = RPSQ / WMIN  (matches Fig 1(b) of the GT2N paper).")
+    print("# RDL/BRDL use RPSQ_OVERRIDE (0.04): the ITF 0.01 is unphysical.")
     print(
         "# C/um = parallel-plate-to-neighbor + sidewall-coupling, fringe-scaled 1.5x."
     )
